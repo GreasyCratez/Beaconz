@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "beaconz",
+  "kind": "instrument",
+  "style": "experimental",
+  "family": "Synth",
+  "tags": [
+    "ambient",
+    "drone",
+    "tape",
+    "radio",
+    "looper",
+    "lo-fi",
+    "generative",
+    "reverb"
+  ],
+  "clap": [
+    "instrument",
+    "sampler",
+    "stereo"
+  ],
+  "vst3": "Instrument|Sampler"
+}
