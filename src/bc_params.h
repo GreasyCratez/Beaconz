@@ -34,7 +34,7 @@ enum ParamId {
     p_e_rlock, p_f_on, p_f_deck, p_f_target, p_f_depth, p_f_rate, p_f_len, p_f_s1, p_f_s2, p_f_s3, p_f_s4, p_f_s5,
     p_f_s6, p_f_s7, p_f_s8, p_f_s9, p_f_s10, p_f_s11, p_f_s12, p_f_s13, p_f_s14, p_f_s15, p_f_s16, p_beam_at,
     p_t_d1, p_t_d2, p_t_d3, p_t_d4, p_load_to, p_brup, p_brdown, p_brback, p_pick1, p_pick2, p_pick3, p_pick4,
-    p_pick5, p_brload, p_clearfile, p_t_line1, p_t_line2, p_t_line3, p_t_line4, p_t_line5, p_t_path, p_t_status,
+    p_pick5, p_brload, p_clearfile, p_t_line1, p_t_line2, p_t_line3, p_t_line4, p_t_line5, p_t_path, p_t_status, p_bank,
     kNumParams
 };
 constexpr int kDeck0 = 41, kDeckFields = 30, kLane0 = 161, kLaneFields = 22, kSound = 293, kEdit = 295, kLaneEdit = 325;
@@ -412,6 +412,7 @@ static const ParamSpec kParams[kNumParams] = {
     { "t_line5", "Text line5", kBool, 0.0f, 1.0f, 0.0f, 0, "", "", 0 },
     { "t_path", "Text path", kBool, 0.0f, 1.0f, 0.0f, 0, "", "", 0 },
     { "t_status", "Text status", kBool, 0.0f, 1.0f, 0.0f, 0, "", "", 0 },
+    { "bank", "Bank", kInt, 0.0f, 99.0f, 0.0f, 0, "", "", 1 },
 };
 struct PV { short id; float value; };
 constexpr int kNumPrograms = 34;

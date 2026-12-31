@@ -171,6 +171,8 @@ for i, n in zip(BR, ["Up", "Down", "Back"] + ["Line %d" % k for k in range(1, 6)
 bo("clearfile", "Clear File", 0, auto=False)
 for i in ["line1", "line2", "line3", "line4", "line5", "path", "status"]:
     bo("t_" + i, "Text " + i, 0, auto=False)
+# (0.1.2) a file of the Banks folder on a knob, for hosts without a touch screen: it goes to the Load To deck. 0 = none
+it("bank", "Bank", 0, 99, 0)
 
 IDS = [p["id"] for p in P]
 ID = {k: i for i, k in enumerate(IDS)}

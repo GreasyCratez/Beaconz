@@ -727,7 +727,7 @@ for k in D:
     pg.value_text("t_d%d" % k, 796, 113 + (k - 1) * 56, 454, 36, 33, TEXT, "left", NAMES[k - 1])
 pg.button("clearfile", "CLEAR THIS DECK'S FILE", 734, 334, 524, 56, 22, latch=False)
 pg.knob("keep", "PRESETS KEEP", 734, 398, 220, 114, 56)
-pg.groups.append([ID["keep"]])
+pg.groups.append([ID["bank"], ID["load_to"], ID["keep"]])      # Bank and Load To: Q-Links only for Bank, load without a touch
 pg.boxes.append(rect(734, 398, 220, 114))
 pg.text(970, 438, "My Files: a preset", 20, DIM, "lm", "Regular")
 pg.text(970, 470, "keeps your decks", 20, DIM, "lm", "Regular")

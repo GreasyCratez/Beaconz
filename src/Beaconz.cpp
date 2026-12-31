@@ -16,8 +16,10 @@
 //           seconds after a load)
 //   worker  reads files, browses, writes the screen's texts
 #include "bc_engine.h"
+#include "gc_levels.h"
 #include "bc_files.h"
 #include "gc_preset_report.h"
+#include "gc_banks.h"
 #include "mpc_plugin.h"
 #include "dsp/wav.h"
 
@@ -49,7 +51,7 @@ public:
     static mpc::PluginInfo info()
     {
         mpc::PluginInfo i;
-        i.name = "Beaconz"; i.vendor = "GreasyCratez"; i.uniqueId = MPC_FOURCC('B', 'c', 'n', 'z'); i.version = 1000;
+        i.name = "Beaconz"; i.vendor = "GreasyCratez"; i.uniqueId = MPC_FOURCC('B', 'c', 'n', 'z'); i.version = 1020;
         i.isInstrument = true; i.numInputs = 0; i.numOutputs = 2; i.tailSamples = 441000;
         return i;
     }
@@ -77,11 +79,12 @@ public:
         for (int k = 0; k < kNumPrograms; ++k) {
             std::vector<float> v(seed.begin(), seed.begin() + kSound);
             for (int j = 0; j < kProgramSizes[k]; ++j) v[(size_t)kPrograms[k][j].id] = kPrograms[k][j].value;
-            addProgram(kProgramNames[k], v);
+            addProgram(kProgramNames[k], gclev::level(kProgramNames[k], v));
         }
         pluginDir_ = mpc::detail::computePluginFolder();     // not mpc::pluginFolder(): its static crashes at unload
         loadBuiltIn();
         eng_->prepare(44100);
+        shelf_.look(pluginDir_);                            // the Bank knob's names
         list_ = listPlaces(pluginDir_);
         browserText();
         for (int j = p_brup; j <= p_brload; ++j) keyLast_[j - p_brup] = get(j);
@@ -171,6 +174,7 @@ public:
         if (j >= p_t_line1 && j < p_t_line1 + kLines) return text(lines_[j - p_t_line1]);
         if (j == p_t_path) return text(path_);
         if (j == p_t_status) return text(status_);
+        if (j == p_bank) { out = shelf_.text((int)std::floor(v + 0.5f)); return true; }
         const int n = (int)std::floor(v + 0.5f);
         int field = -1, lane = -1;
         if (j >= kDeck0 && j < kLane0) field = (j - kDeck0) % kDeckFields;
@@ -399,9 +403,11 @@ private:
                 { std::lock_guard<std::mutex> lk(txt_); path = userPath_[k]; }
                 loadUser(k, path);
             }
+            bankPath_ = "?";                                 // (the Bank knob's number again, from the path)
             restored_.store(false);
         }
         browserTick();
+        banksTick();
         describe();
     }
 
@@ -418,7 +424,8 @@ private:
     {
         fileName_[k].clear();
         if (path.empty()) { delete pending_[k].exchange(new Loop()); return false; }
-        const std::string found = relocate(path, pluginDir_);
+        std::string found = relocate(path, pluginDir_);
+        if (found.empty()) { shelf_.look(pluginDir_); found = shelf_.path(shelf_.find(path)); }   // the plugin was moved
         Loop* s = found.empty() ? nullptr : loadLoop(found);
         if (s) {
             fileName_[k] = fitText(stem(found), 24);
@@ -487,18 +494,39 @@ private:
         if (cursor_ < 0 || cursor_ >= (int)list_.size()) return;
         const BrowseEntry e = list_[(size_t)cursor_];
         if (e.dir) { openFolder(e.path, ""); return; }
-        const int k = std::max(0, std::min(kDecks - 1, getInt(p_load_to)));
+        loadFile(loadDeck(), e.path);
+    }
+    int loadDeck() const { return std::max(0, std::min(kDecks - 1, getInt(p_load_to))); }
+    void loadFile(int k, const std::string& path)           // a file of yours onto a deck
+    {
         std::string before;
         { std::lock_guard<std::mutex> lk(txt_); before = userPath_[k]; }
         // a file that cannot be read leaves the sound that was there
         Audio probe;
-        if (!loadWav(e.path, 0.1f, probe)) { sayStatus("Refused: " + fitText(baseName(e.path), 30)); return; }
-        { std::lock_guard<std::mutex> lk(txt_); userPath_[k] = e.path; }
-        if (loadUser(k, e.path)) {
+        if (!loadWav(path, 0.1f, probe)) { sayStatus("Refused: " + fitText(baseName(path), 30)); return; }
+        { std::lock_guard<std::mutex> lk(txt_); userPath_[k] = path; }
+        if (loadUser(k, path)) {
             const int f[4] = { f_mode_, f_source_, f_start_, f_end_ };
             const float v[4] = { 0, 0, 0, 100 };
             for (int j = 0; j < 4; ++j) { set(deckParam(k, f[j]), v[j]); mark(deckParam(k, f[j])); }
         } else { std::lock_guard<std::mutex> lk(txt_); userPath_[k] = before; }
+    }
+    // ----- the Bank knob: a file of the plugin's Banks folder onto the Load To deck; it follows that deck ----------------
+    void banksTick()
+    {
+        const int n = bankKnob_.turned(getInt(p_bank), nowMs() < quietUntil_.load());
+        if (n == 0 && shelf_.look(pluginDir_)) mark(p_bank);        // back at None: look for new files
+        const int k = loadDeck();
+        if (n > 0 && !shelf_.path(n).empty()) loadFile(k, shelf_.path(n));
+        if (!bankKnob_.idle()) return;
+        std::string used;
+        if (getInt(deckParam(k, f_source_)) == 0) { std::lock_guard<std::mutex> lk(txt_); used = userPath_[k]; }
+        if (used == bankPath_) return;
+        bankPath_ = used;
+        const int place = shelf_.find(used);
+        if (getInt(p_bank) != place) set(p_bank, (float)place);
+        bankKnob_.set(place);
+        mark(p_bank);
     }
     void browserTick()
     {
@@ -560,6 +588,9 @@ private:
     std::condition_variable wake_;
     std::vector<BrowseEntry> list_;
     std::string brDir_, fileName_[kDecks];
+    gcbanks::Shelf shelf_{ gcbanks::wav };
+    gcbanks::Knob bankKnob_;
+    std::string bankPath_;
     int cursor_ = 0;
     // texts, under txt_
     std::string userPath_[kDecks], deckText_[kDecks], status_, path_, lines_[kLines];

@@ -5,7 +5,7 @@
 An ambient machine by GreasyCratez for Akai MPC standalone. Four decks, each a tape loop or a made-up radio; six step
 lanes that move them; a beam knob that bends all four; shimmer room, tape echo, grain cloud and chorus/phaser.
 
-**Status: 0.1.0, tested on an MPC Key 61.** The CPU load on the MPC has not been measured.
+**Status: 0.1.2, tested on an MPC Key 61 (MPC OS 3.11.0.12).** The CPU load on the MPC has not been measured.
 
 ## Install
 Needs MPC OS 3.10.1 or later, with External plugins switched on (Preferences → Enhancements (Beta) → Enable
@@ -29,6 +29,10 @@ with your own file shows a neutral wave. Touch keys (on/off and one-shot) have n
 
 Keys (mode Move Pitch) transpose every deck without Pitch Lock; note 60 is as recorded. 34 programs.
 
+**Without a touch screen:** put WAV files in `Content/Banks` inside the plugin folder. On FILES, choose the deck with **Load To**
+(second Q-Link), then turn **Bank** (first Q-Link; it is not drawn on the screen) to a file, and it loads at once. Added files?
+Turn the knob back to None and it looks again. Updating the plugin replaces that folder, so keep a copy of your files.
+
 ## Limits
 - Own files: WAV only, first 20 seconds, only the path is saved with the project. "My File" with no file is silent.
 - Sample memory: about 29 MB built in, about 7 MB more per 20 s / 48 kHz file, about 65 MB at most per instance.
@@ -50,6 +54,9 @@ Keys (mode Move Pitch) transpose every deck without Pitch Lock; note 60 is as re
 
 ## Changes
 
+- 0.1.2: a `Banks` folder inside the plugin folder, with a Bank knob on FILES, so your loops load without a touch screen.
+  Tested on the MPC Key 61 (MPC OS 3.11.0.12).
+- 0.1.1: factory preset volumes evened out, so this plugin matches the other GreasyCratez instruments. Saved projects keep their volume.
 - 0.1.0: first public release.
 
 ## Contact
